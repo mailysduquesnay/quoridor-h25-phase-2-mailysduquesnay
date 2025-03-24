@@ -8,8 +8,9 @@ Classes:
 import argparse
 from copy import deepcopy
 
-from quoridor_error import QuoridorError
+import networkx as nx
 
+from quoridor_error import QuoridorError
 from graphe import construire_graphe
 
 

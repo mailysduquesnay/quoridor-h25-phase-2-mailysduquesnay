@@ -11,7 +11,7 @@ Functions:
 
 import requests
 
-URL = "https://pax.ulaval.ca/quoridor/api/h25/"
+URL = "https://pax.ulaval.ca/quoridor/api/h25"
 
 
 def créer_une_partie(idul, secret):

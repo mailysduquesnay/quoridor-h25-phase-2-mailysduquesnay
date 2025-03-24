@@ -55,7 +55,7 @@ if __name__ == "__main__":
         except StopIteration as erreur:
             # Si le jeu est terminé
             # Récupérer la partie finale
-            id_partie, état, gagnant = récupérer_une_partie(
+            id_partie, état = récupérer_une_partie(
                 id_partie,
                 args.idul,
                 secret,
