@@ -53,8 +53,8 @@ class Quoridor:
         for i, joueur in enumerate(self.joueurs, start=1):
             murs_restants = '|' * joueur["murs"]
             lignes.append(f" {i}={joueur['nom']}, murs={murs_restants}")
-        return "
-".join(lignes)
+        return "\n".join(lignes)
+
 
     def formater_le_damier(self):
         """Formater la représentation graphique du damier."""
@@ -81,8 +81,7 @@ class Quoridor:
         ligne_chiffres = "   " + " ".join(str(i) for i in range(1, 10))
         lignes.append(ligne_chiffres)
 
-        return "
-".join(lignes)
+        return "\n".join(lignes)
 
     def __str__(self):
         """Représentation en art ascii de l'état actuel de la partie."""
