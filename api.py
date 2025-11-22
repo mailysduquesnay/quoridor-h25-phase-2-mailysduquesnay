@@ -31,7 +31,22 @@ def créer_une_partie(idul, secret):
             et de l'état courant du jeu, après avoir décodé
             le JSON de sa réponse.
     """
-    pass
+    rep = requests.post(
+        f"{URL}/parties",
+        auth=(idul, secret)
+    )
+
+    if rep.status_code == 200:
+        retour = rep.json()
+        return retour["id"], retour["état"]
+    elif rep.status_code == 401:
+        raise PermissionError(rep.json()["message"])
+    elif rep.status_code == 406:
+        raise RuntimeError(rep.json()["message"])
+    else:
+        raise ConnectionError("Erreur inattendue : ", rep.text)
+
+
 
 
 def appliquer_un_coup(id_partie, coup, position, idul, secret):
@@ -57,7 +72,26 @@ def appliquer_un_coup(id_partie, coup, position, idul, secret):
     Returns:
         tuple: Tuple constitué du coup joué par le serveur et de la position du coup,
     """
-    pass
+    url = f"{URL}/parties/{id_partie}"
+    body = {
+        "type": coup,
+        "position": position
+    }
+
+    rep = requests.put(url, json=body, auth=(idul, secret))
+
+    if rep.status_code == 200:
+        retour = rep.json()
+        return retour["coup"], retour["position"]
+    elif rep.status_code == 401:
+        raise PermissionError(rep.json()["message"])
+    elif rep.status_code == 404:
+        raise ReferenceError(rep.json()["message"])
+    elif rep.status_code == 406:
+        raise RuntimeError(rep.json()["message"])
+    else:
+        raise ConnectionError("Erreur inattendue : ", rep.text)
+
 
 
 def récupérer_une_partie(id_partie, idul, secret):
@@ -79,4 +113,17 @@ def récupérer_une_partie(id_partie, idul, secret):
             et de l'état courant du jeu, après avoir décodé
             le JSON de sa réponse.
     """
-    pass
+    url = f"{URL}/parties/{id_partie}"
+    rep = requests.get(url, auth=(idul, secret))
+
+    if rep.status_code == 200:
+        return rep.json()
+    elif rep.status_code == 401:
+        raise PermissionError(rep.json()["message"])
+    elif rep.status_code == 404:
+        raise ReferenceError(rep.json()["message"])
+    elif rep.status_code == 406:
+        raise RuntimeError(rep.json()["message"])
+    else:
+        raise ConnectionError("Erreur inattendue : ", rep.text)
+

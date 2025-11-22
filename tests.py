@@ -5,7 +5,6 @@ Ce module contient des tests unitaires pour le projet Quoridor.
 
 from quoridor import Quoridor
 
-
 def test_formater_entête_pour_une_nouvelle_partie():
     """Test de Quoridor.formater_entête pour une nouvelle partie."""
     joueurs = [

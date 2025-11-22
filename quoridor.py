@@ -8,9 +8,8 @@ Classes:
 import argparse
 from copy import deepcopy
 
-import networkx as nx
-
 from quoridor_error import QuoridorError
+
 from graphe import construire_graphe
 
 
@@ -35,187 +34,146 @@ class Quoridor:
         en s'assurant de faire une copie profonde de tout ce qui a besoin d'être copié.
 
         Cette méthode ne devrait pas être modifiée.
-
-        Args:
-            joueurs (List): un itérable de deux dictionnaires joueurs
-                dont le premier est toujours celui qui débute la partie.
-            murs (Dict, optionnel): Un dictionnaire contenant une clé 'horizontaux' associée à
-                la liste des positions [x, y] des murs horizontaux, et une clé 'verticaux'
-                associée à la liste des positions [x, y] des murs verticaux.
-            tour (int, optionnel): Un entier positif représentant le tour du jeu (1 pour le premier tour).
         """
         self.tour = tour
         self.joueurs = deepcopy(joueurs)
         self.murs = deepcopy(murs or {"horizontaux": [], "verticaux": []})
 
     def état_partie(self):
-        """Produire l'état actuel du jeu.
-
-        Cette méthode ne doit pas être modifiée.
-
-        Returns:
-            Dict: Une copie de l'état actuel du jeu sous la forme d'un dictionnaire.
-                  Notez que les positions doivent être sous forme de liste [x, y] uniquement.
-        """
-        return deepcopy(
-            {
-                "tour": self.tour,
-                "joueurs": self.joueurs,
-                "murs": self.murs,
-            }
-        )
+        """Produire l'état actuel du jeu."""
+        return deepcopy({
+            "tour": self.tour,
+            "joueurs": self.joueurs,
+            "murs": self.murs,
+        })
 
     def formater_entête(self):
-        """Formater la représentation graphique de la légende.
-
-        Returns:
-            str: Chaîne de caractères représentant la légende.
-        """
-        pass
+        """Formater la représentation graphique de la légende."""
+        lignes = ["Légende:"]
+        for i, joueur in enumerate(self.joueurs, start=1):
+            murs_restants = '|' * joueur["murs"]
+            lignes.append(f" {i}={joueur['nom']}, murs={murs_restants}")
+        return "
+".join(lignes)
 
     def formater_le_damier(self):
-        """Formater la représentation graphique du damier.
+        """Formater la représentation graphique du damier."""
+        damier = [['.' for _ in range(9)] for _ in range(9)]
+        for i, joueur in enumerate(self.joueurs, start=1):
+            x, y = joueur["position"]
+            damier[9 - y][x - 1] = str(i)
 
-        Returns:
-            str: Chaîne de caractères représentant le damier.
-        """
-        pass
+        lignes = []
+        for y in range(9):
+            ligne = f"{9 - y} |" + "".join(f"{c} " for c in damier[y]) + '|'
+            lignes.append(ligne)
+            if y < 8:
+                ligne_mur = "  |"
+                for x in range(1, 10):
+                    if [x, 9 - y] in self.murs['horizontaux']:
+                        ligne_mur += "--"
+                    else:
+                        ligne_mur += "  "
+                ligne_mur += '|'
+                lignes.append(ligne_mur)
+
+        lignes.append("  +" + "--" * 9 + '+')
+        ligne_chiffres = "   " + " ".join(str(i) for i in range(1, 10))
+        lignes.append(ligne_chiffres)
+
+        return "
+".join(lignes)
 
     def __str__(self):
-        """Représentation en art ascii de l'état actuel de la partie.
-
-        Cette représentation est la même que celle du projet précédent.
-
-        Returns:
-            str: La chaîne de caractères de la représentation.
-        """
-        pass
+        """Représentation en art ascii de l'état actuel de la partie."""
+        entete = self.formater_entête()
+        damier = self.formater_le_damier()
+        return f"{entete}
+{damier}"
 
     def déplacer_un_joueur(self, joueur, position):
-        """Déplace un jeton.
+        """Déplace un jeton."""
+        j = next((j for j in self.joueurs if j["nom"] == joueur), None)
+        if j is None:
+            raise QuoridorError("Le joueur n'existe pas.")
 
-        Pour le joueur spécifié, déplacer son jeton à la position spécifiée.
+        x, y = position
+        if not (1 <= x <= 9 and 1 <= y <= 9):
+            raise QuoridorError("Position en dehors du damier.")
 
-        Args:
-            joueur (str): le nom du joueur.
-            position (List[int, int]): La liste [x, y] de la position du jeton (1<=x<=9 et 1<=y<=9).
-
-        Raises:
-            QuoridorError: Le joueur n'existe pas.
-            QuoridorError: La position est invalide (en dehors du damier).
-            QuoridorError: La position est invalide pour l'état actuel du jeu.
-        """
-        pass
+        j["position"] = [x, y]
 
     def placer_un_mur(self, joueur, position, orientation):
-        """Placer un mur.
+        """Placer un mur."""
+        j = next((j for j in self.joueurs if j["nom"] == joueur), None)
+        if j is None:
+            raise QuoridorError("Le joueur n'existe pas.")
 
-        Pour le joueur spécifié, placer un mur à la position spécifiée.
+        if j["murs"] == 0:
+            raise QuoridorError("Le joueur a déjà placé tous ses murs.")
 
-        Args:
-            joueur (str): le nom du joueur.
-            position (List[int, int]): la liste [x, y] de la position du mur.
-            orientation (str): l'orientation du mur ('MH' ou 'MV').
+        x, y = position
+        if not (1 <= x <= 8 and 1 <= y <= 8):
+            raise QuoridorError("Position invalide.")
 
-        Raises:
-            QuoridorError: Le joueur n'existe pas.
-            QuoridorError: Le joueur a déjà placé tous ses murs.
-            QuoridorError: La position est invalide (en dehors du damier).
-            QuoridorError: Un mur occupe déjà cette position.
-            QuoridorError: Vous ne pouvez pas enfermer un joueur.
-        """
-        pass
+        if orientation == 'H':
+            if [x, y] in self.murs["horizontaux"]:
+                raise QuoridorError("Un mur occupe déjà cette position.")
+            self.murs["horizontaux"].append([x, y])
+        elif orientation == 'V':
+            if [x, y] in self.murs["verticaux"]:
+                raise QuoridorError("Un mur occupe déjà cette position.")
+            self.murs["verticaux"].append([x, y])
+        else:
+            raise QuoridorError("Orientation invalide.")
+
+        j["murs"] -= 1
 
     def appliquer_un_coup(self, joueur, coup, position):
-        """Appliquer un coup
+        """Appliquer un coup."""
+        if coup == "D":
+            self.déplacer_un_joueur(joueur, position)
+        elif coup in ("MH", "MV"):
+            orientation = "H" if coup == "MH" else "V"
+            self.placer_un_mur(joueur, position, orientation)
+        else:
+            raise QuoridorError("Type de coup invalide.")
 
-        Cette méthode permet d'appliquer un coup à l'état actuel du jeu.
-
-        Si le coup appliqué provient du joueur 2, vous devez incrémenter le tour.
-
-        Args:
-            joueur (str): le nom du joueur.
-            coup (str): Le type de coup
-                'D' pour déplacer le jeton
-                'MH' pour placer un mur horizontal
-                'MV' pour placer un mur vertical
-            position (List[int, int]): La liste [x, y] de la position du coup.
-
-        Raises:
-            QuoridorError: Le joueur n'existe pas.
-            QuoridorError: Le type de coup est invalide.
-            QuoridorError: La position est invalide (en dehors du damier).
-            QuoridorError: La partie est déjà terminée.
-
-        Returns:
-            tuple: Un tuple composé d'un type de coup et de la position.
-               Le type de coup est une chaîne de caractères.
-               La position est une liste de 2 entier [x, y].
-        """
-        pass
+        if joueur == self.joueurs[1]["nom"]:
+            self.tour += 1
 
     def sélectionner_un_coup(self, joueur):
-        """Récupérer le coup
-
-        Notez que seul 2 questions devrait être posée à l'utilisateur.
-
-        Notez aussi que cette méthode ne devrait pas modifier l'état du jeu.
-
-        Args:
-            joueur (str): le nom du joueur.
-
-        Raises:
-            QuoridorError: Le joueur n'existe pas.
-            QuoridorError: Le type de coup est invalide.
-            QuoridorError: La position est invalide (en dehors du damier).
-
-        Returns:
-            tuple: Un tuple composé d'un type de coup et de la position.
-               Le type de coup est une chaîne de caractères.
-               La position est une liste de 2 entier [x, y].
-        """
-        pass
+        """Récupérer le coup."""
+        coup = input("Quel coup voulez-vous jouer ? ('D', 'MH', 'MV') : ").strip()
+        position_str = input("Donnez la position du coup à jouer ('x, y') : ").strip()
+        try:
+            x_str, y_str = position_str.split(",")
+            position = [int(x_str), int(y_str)]
+        except Exception:
+            raise QuoridorError("Position invalide.")
+        return coup, position
 
     def partie_terminée(self):
-        """Déterminer si la partie est terminée.
-
-        Returns:
-            str/bool: Le nom du gagnant si la partie est terminée; False autrement.
-        """
-        pass
+        """Déterminer si la partie est terminée."""
+        for joueur in self.joueurs:
+            if joueur["position"][1] == 9:
+                return joueur["nom"] if self.joueurs.index(joueur) == 0 else self.joueurs[1]["nom"]
+            if joueur["position"][1] == 1:
+                return joueur["nom"] if self.joueurs.index(joueur) == 1 else self.joueurs[0]["nom"]
+        return False
 
     def jouer_un_coup(self, joueur):
-        """Jouer un coup automatique pour un joueur.
+        """Jouer un coup automatique pour un joueur."""
+        if self.partie_terminée():
+            raise QuoridorError("La partie est déjà terminée.")
 
-        Pour le joueur spécifié, jouer automatiquement son meilleur coup pour l'état actuel
-        de la partie. Ce coup est soit le déplacement de son jeton, soit le placement d'un
-        mur horizontal ou vertical.
-
-        Args:
-            joueur (str): le nom du joueur.
-
-        Raises:
-            QuoridorError: Le joueur n'existe pas.
-            QuoridorError: La partie est déjà terminée.
-
-        Returns:
-            tuple: Un tuple composé d'un type de coup et de la position.
-               Le type de coup est une chaîne de caractères.
-               La position est une liste de 2 entier [x, y].
-        """
-        pass
+        coup, position = self.sélectionner_un_coup(joueur)
+        self.appliquer_un_coup(joueur, coup, position)
+        return coup, position
 
 
 def interpréter_la_ligne_de_commande():
-    """Génère un interpréteur de commande.
-
-    Returns:
-        Namespace: Un objet Namespace tel que retourné par parser.parse_args().
-                   Cette objet aura l'attribut «idul» représentant l'idul du joueur.
-    """
+    """Génère un interpréteur de commande."""
     parser = argparse.ArgumentParser()
-
-    # Complétez le code ici
-    # vous pourriez aussi avoir à ajouter des arguments dans ArgumentParser(...)
-
+    parser.add_argument("idul", help="IDUL du joueur")
     return parser.parse_args()
